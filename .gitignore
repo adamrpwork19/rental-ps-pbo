@@ -1,0 +1,15 @@
+# Frontend (Node / Vite)
+apps/web/node_modules/
+apps/web/dist/
+
+# Backend (Java compiled output)
+apps/api/out/
+*.class
+
+# Environment / secrets
+.env
+.env.*
+
+# OS / editor junk
+Thumbs.db
+.DS_Store

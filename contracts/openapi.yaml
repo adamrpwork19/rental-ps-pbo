@@ -1,0 +1,227 @@
+openapi: 3.1.0
+info:
+  title: RentalPS API
+  version: 2.0.0
+  description: Kontrak API REST untuk aplikasi Rental PlayStation Bawa Pulang (RentalPS v2).
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Server pengembangan lokal
+
+paths:
+  /health:
+    get:
+      summary: Cek status API
+      responses:
+        "200":
+          description: API berjalan normal
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: rental-ps-api
+
+  /rentals:
+    get:
+      summary: Ambil seluruh transaksi sewa beserta ringkasan pendapatan
+      responses:
+        "200":
+          description: Daftar transaksi berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentalListResponse"
+    post:
+      summary: Tambah transaksi sewa baru (Create)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentalInput"
+      responses:
+        "201":
+          description: Transaksi berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentalSingleResponse"
+        "400":
+          description: Input tidak valid atau durasi <= 0
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rentals/{id}:
+    put:
+      summary: Ubah transaksi sewa berdasarkan ID (Update)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentalInput"
+      responses:
+        "200":
+          description: Transaksi berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentalSingleResponse"
+        "400":
+          description: Input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Transaksi tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Hapus transaksi sewa berdasarkan ID (Delete)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaksi berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    example: true
+                  id:
+                    type: integer
+                    example: 1
+        "404":
+          description: Transaksi tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rentals/export-csv:
+    post:
+      summary: Ekspor seluruh transaksi ke berkas transaksi_ps.csv
+      responses:
+        "200":
+          description: Ekspor CSV berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  file:
+                    type: string
+                    example: transaksi_ps.csv
+                  count:
+                    type: integer
+                    example: 3
+
+components:
+  schemas:
+    ConsoleType:
+      type: string
+      enum: [PS4, PS5]
+
+    PaketType:
+      type: string
+      enum: [Harian, Mingguan, Bulanan]
+
+    RentalInput:
+      type: object
+      required: [namaPenyewa, jenisKonsol, kodeKonsol, paket, durasi]
+      properties:
+        namaPenyewa:
+          type: string
+          example: Budi Santoso
+        jenisKonsol:
+          $ref: "#/components/schemas/ConsoleType"
+        kodeKonsol:
+          type: string
+          example: PS5-01
+        paket:
+          $ref: "#/components/schemas/PaketType"
+        durasi:
+          type: integer
+          minimum: 1
+          example: 1
+
+    RentalTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        namaPenyewa:
+          type: string
+          example: Budi Santoso
+        jenisKonsol:
+          $ref: "#/components/schemas/ConsoleType"
+        kodeKonsol:
+          type: string
+          example: PS5-01
+        paket:
+          $ref: "#/components/schemas/PaketType"
+        durasi:
+          type: integer
+          example: 1
+        totalBiaya:
+          type: integer
+          format: int64
+          example: 514000
+
+    RentalSummary:
+      type: object
+      properties:
+        totalTransaksi:
+          type: integer
+          example: 3
+        totalPendapatan:
+          type: integer
+          format: int64
+          example: 1814000
+
+    RentalSingleResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/RentalTransaction"
+
+    RentalListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RentalTransaction"
+        summary:
+          $ref: "#/components/schemas/RentalSummary"
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Durasi harus lebih dari 0 (diberikan: 0)
